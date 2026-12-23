@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le mie spese</title>
+<meta name="description" content="App personale per vedere quanto spendi nel mese e dove. I pagamenti con Apple Pay si scrivono in un registro sul tuo iPhone. Le spese restano sul telefono, senza account.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div id="app">
+<header class="fascia lato"><div class="wrap">
+  <div class="row"><h1 id="titolo" tabindex="-1">Le mie spese</h1>
+    <div class="mnav" id="mnav">
+      <button id="prev" aria-label="Mese precedente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span id="mese-nome" aria-live="polite"></span>
+      <button id="next" aria-label="Mese successivo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div></div>
+  <div id="tot"></div>
+  <p id="sub"></p>
+</div></header>
+<nav id="tabs" aria-label="Sezioni"><div class="wrap">
+  <a href="#mese">Mese</a><a href="#movimenti">Movimenti</a><a href="#banche">Banche</a><a href="#aggiungi">Aggiungi</a><a href="#altro">Altro</a>
+</div></nav>
+
+<main class="lato"><div class="wrap">
+<noscript><p class="avviso">Per usare Le mie spese serve JavaScript attivo nel browser.</p></noscript>
+
+<section class="view" id="v-mese">
+  <div id="note" class="view" role="status"></div>
+  <p id="ultima" class="small" hidden></p>
+  <div class="colonne" id="col">
+    <div class="view" id="arrivi"><div id="annuncio" role="status"></div><div id="scontrino"></div><div id="avv-dubbi"></div></div>
+    <div class="panel" id="vuoto" hidden></div>
+    <div class="panel" id="p-cats"><h2>Dove vanno i soldi</h2><div id="cats"></div></div>
+  </div>
+  <div class="panel" id="p-bud" hidden><h2>Budget del mese</h2><p id="budtxt"></p><div class="barra" style="margin-top:10px"><b id="budbar"></b></div></div>
+  <div class="due-col" id="altre">
+    <div class="panel"><h2>Esercenti più frequenti</h2><div id="topm"></div></div>
+    <div class="panel"><h2>Per conto</h2><div id="accts"></div></div>
+  </div>
+  <div class="panel" id="p-days"><h2>Giorno per giorno</h2><div id="days" role="img"></div><div class="row small" style="margin-top:6px"><span>1</span><span id="dlast"></span></div></div>
+</section>
+
+<section class="view" id="v-controlla" hidden><div id="dubbi" class="view"></div></section>
+
+<section class="view" id="v-movimenti" hidden>
+  <div class="panel">
+    <div class="filtri">
+      <div><label for="q">Cerca</label><input id="q" type="search" placeholder="Negozio o nota"></div>
+      <div><label for="fcat">Categoria</label><select id="fcat"></select></div>
+      <div><label for="facc">Conto</label><select id="facc"></select></div>
+      <div><label for="fsrc">Come è arrivata</label><select id="fsrc"><option value="">Tutte</option><option value="auto">Arrivate da sole</option><option value="mano">Scritte o incollate</option><option value="csv">Dall'estratto conto</option></select></div>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div class="panel" id="p-ign" hidden><details id="d-ign"><summary>Messaggi ignorati</summary><p class="small">Gli ultimi 50 messaggi che non ho contato: rifiuti, entrate, codici e pubblicità.</p><div id="ign"></div></details></div>
+</section>
+
+<section class="view" id="v-banche" hidden><div id="banche" class="view"></div></section>
+
+<section class="view" id="v-estratto" hidden>
+  <div class="panel">
+    <h2>Carica l'estratto conto</h2>
+    <p>L'app confronta il file con le spese che ha già e aggiunge solo quelle che mancano.</p>
+    <div class="campi">
+      <div><label for="imp-conto">Da quale conto è il file?</label><select id="imp-conto"></select></div>
+      <div><label for="csv">File (CSV o Excel)</label><input id="csv" type="file" accept=".csv,text/csv,.txt,.xlsx,.xls"></div>
+    </div>
+    <div class="acts"><button class="pri" id="carica">Carica il file</button></div>
+    <div id="impres" role="status"></div>
+    <details><summary>Dove trovo il file?</summary>
+      <ul class="passi">
+        <li><b>Intesa Sanpaolo</b>: dal sito, apri il conto o la carta, vai su Movimenti ed esporta in Excel.</li>
+        <li><b>Poste</b>: dal sito poste.it, nella lista movimenti del conto BancoPosta o della Postepay, scarica i movimenti in Excel o CSV.</li>
+        <li><b>Revolut</b>: nell'app tocca il conto, poi Estratto conto, scegli Excel o CSV e il periodo.</li>
+      </ul><p class="small" style="margin-top:10px">I nomi dei menu possono cambiare.</p></details>
+  </div>
+</section>
+
+<section class="view" id="v-aggiungi" hidden>
+  <div class="panel">
+    <h2>Nuova spesa</h2>
+    <form id="addf" novalidate>
+      <div class="campi">
+      <div><label for="f-imp">Importo (€)</label><input id="f-imp" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-describedby="f-err"></div>
+      <div><label for="f-ese">Negozio</label><input id="f-ese" placeholder="Es. Tabaccheria Rossi" autocomplete="off" maxlength="60" aria-describedby="f-err"></div>
+      <div><label for="f-data">Data</label><input id="f-data" type="date"></div>
+      <div><label for="f-cat">Categoria</label><select id="f-cat"></select></div>
+      <div><label for="f-met">Conto</label><select id="f-met"></select></div>
+      <div><label for="f-nota">Nota</label><input id="f-nota" placeholder="Facoltativa" autocomplete="off" maxlength="200"></div>
+      </div>
+      <p id="f-err" class="errore" role="alert" hidden></p>
+      <div class="acts"><button class="pri" type="submit">Salva spesa</button></div>
+    </form>
+  </div>
+  <div class="panel" id="quickp"><h2>Spese veloci</h2><p class="small">I negozi dove vai più spesso. Un tocco e il modulo è già compilato.</p><div class="acts" id="quick"></div></div>
+  <div class="panel">
+    <h2>Incolla un messaggio della banca</h2>
+    <p class="small">Per un pagamento che non è arrivato da solo. Funziona con notifiche e SMS di Intesa Sanpaolo, Poste e Revolut. Puoi incollarne più di uno, separati da una riga vuota.</p>
+    <label for="paste" style="margin-top:12px">Messaggio</label>
+    <textarea id="paste" rows="4" placeholder="Es. Pagamento di 23,40 EUR presso CONAD il 21/12/2026"></textarea>
+    <div class="acts"><button id="readPaste">Leggi il messaggio</button></div>
+    <p id="parsed" role="status" style="margin-top:10px"></p>
+  </div>
+</section>
+
+<section class="view" id="v-altro" hidden>
+  <div class="panel"><h2>Estratto conto</h2><p>Controlla se manca qualche spesa.</p><div class="acts"><a class="btn" href="#estratto">Apri estratto conto</a></div></div>
+  <div class="panel"><h2>Budget mensile</h2>
+    <form id="budf"><label for="budget">Quanto vuoi spendere al mese (€)</label><input id="budget" inputmode="decimal" placeholder="Es. 900" autocomplete="off"><div class="acts"><button type="submit">Salva budget</button></div></form></div>
+  <div class="panel"><h2>Copia di sicurezza</h2>
+    <p>Il browser può cancellare i dati di un sito che non usi da tempo. Le spese scritte a mano e le correzioni tornano solo con questa copia. Falla una volta al mese.</p>
+    <div class="acts"><button id="dlbk" class="pri">Scarica la copia</button><button id="cpbk">Copia il testo</button><button id="cpcsv">Copia le spese in CSV</button></div>
+    <p class="small" id="ultcopia" style="margin-top:10px"></p>
+    <h3>Ripristina</h3>
+    <label for="bkfile" style="margin-top:8px">Dal file della copia</label><input id="bkfile" type="file" accept=".json,application/json,.txt,text/plain">
+    <label for="bk" style="margin-top:12px">Oppure incolla il testo</label><textarea id="bk" rows="3" placeholder="Incolla qui la copia"></textarea>
+    <div class="acts"><button id="restore">Ripristina</button></div></div>
+  <div class="panel" id="p-registro"><h2>Rileggi tutto il registro</h2>
+    <p>Se manca qualcosa di vecchio, scegli tu i file. Si trovano nell'app File, in iCloud Drive, cartella Comandi, poi Spese. Le spese già viste non si contano di nuovo.</p>
+    <label for="regfile" style="margin-top:12px">File del registro (anche più di uno)</label><input id="regfile" type="file" multiple accept=".txt,text/plain">
+    <p id="regres" role="status" style="margin-top:10px"></p></div>
+  <div class="panel"><h2>Blocco con PIN</h2><p id="pinstate"></p>
+    <form id="pinf"><label for="pin" id="pinlab" style="margin-top:12px">Nuovo PIN (almeno 4 cifre)</label><input id="pin" type="password" inputmode="numeric" autocomplete="new-password">
+      <div class="acts"><button type="submit" id="pinbtn">Attiva PIN</button><button type="button" id="pinoff" hidden>Togli il PIN</button></div></form>
+    <p class="small" style="margin-top:10px">Se dimentichi il PIN nessuno può recuperare i dati: tieni una copia di sicurezza.</p></div>
+  <div class="panel"><h2>Come sono protetti i tuoi dati</h2>
+    <p>Le spese restano nel browser di questo telefono e nel registro. Non vengono mandate a noi né alla banca.</p>
+    <div class="nota" id="nota-registro"></div>
+    <p style="margin-top:12px">L'app non chiede mai password della banca, codici o numeri di carta.</p></div>
+  <div class="panel"><h2>Aprirla su un altro telefono</h2><p>La pagina mostra un codice da inquadrare e le istruzioni per iPhone e Android. Ogni telefono ha le sue spese: per spostarle usa la copia di sicurezza.</p><div class="acts"><a class="btn" href="installa.html">Vedi le istruzioni</a></div></div>
+  <div class="panel"><h2>Cancella tutto</h2><p>Cancella le spese da questo browser. Il registro in iCloud Drive resta: quei file si cancellano dall'app File.</p><div class="acts"><button id="wipe" class="danger">Cancella tutti i dati</button></div></div>
+</section>
+</div></main>
+</div>
+
+<div id="lock" hidden><form id="lockf">
+  <h2>Le mie spese</h2>
+  <p style="color:#c8d2ec" id="lockmsg">Inserisci il PIN per aprire</p>
+  <p id="lockatt" hidden></p>
+  <div id="lockcampi" style="display:grid;gap:14px"><label for="unpin">PIN</label>
+  <input id="unpin" type="password" inputmode="numeric" autocomplete="current-password">
+  <button class="pri" type="submit" id="lockbtn">Sblocca</button></div>
+  <button type="button" id="lockcopia" hidden>Salva i dati rovinati in un file</button>
+  <div id="lockerr" role="alert"></div>
+</form></div>
+<div id="toast" role="status"></div>
+<script src="logica.js"></script>
+<script src="archivio.js"></script>
+<script src="guida.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
